@@ -1,0 +1,2514 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>素数ピアノ — Zeta &amp; Prime Piano (Upbeat &amp; Melodic Edition)</title>
+  <style>
+    /* =========================================================================
+       1. デザインシステム & テーマ変数 (深夜のコンサートホール × 数理宇宙)
+       ========================================================================= */
+    :root {
+      --bg-deep: #050811;
+      --bg-surface: rgba(12, 18, 34, 0.82);
+      --bg-card: rgba(16, 24, 44, 0.78);
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --text-main: #eef2ff;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+
+      /* モード別アクセント（JSで body[data-mode="1|2|3"] により切替） */
+      --accent-1: #38bdf8;
+      --accent-2: #818cf8;
+      --accent-glow: rgba(56, 189, 248, 0.35);
+      --accent-soft: rgba(56, 189, 248, 0.14);
+
+      --gold: #fbbf24;
+      --gold-bright: #fde68a;
+    }
+
+    body[data-mode="1"] {
+      --accent-1: #38bdf8;
+      --accent-2: #22d3ee;
+      --accent-glow: rgba(56, 189, 248, 0.38);
+      --accent-soft: rgba(56, 189, 248, 0.15);
+    }
+
+    body[data-mode="2"] {
+      --accent-1: #a78bfa;
+      --accent-2: #f59e0b;
+      --accent-glow: rgba(167, 139, 250, 0.38);
+      --accent-soft: rgba(167, 139, 250, 0.16);
+    }
+
+    body[data-mode="3"] {
+      --accent-1: #34d399;
+      --accent-2: #fbbf24;
+      --accent-glow: rgba(52, 211, 153, 0.36);
+      --accent-soft: rgba(52, 211, 153, 0.15);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+      background-color: var(--bg-deep);
+      background-image:
+        radial-gradient(ellipse at 15% 0%, var(--accent-soft) 0%, transparent 48%),
+        radial-gradient(ellipse at 85% 5%, rgba(251, 191, 36, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 50% 100%, rgba(30, 58, 138, 0.18) 0%, transparent 55%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+      -webkit-user-select: none;
+      overflow-x: hidden;
+      transition: background-image 0.4s ease;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    .panel {
+      background: var(--bg-surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+    }
+
+    /* =========================================================================
+       2. ヘッダー
+       ========================================================================= */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(5, 8, 17, 0.86);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .header-inner {
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      color: #050811;
+      font-weight: 800;
+      font-size: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 20px var(--accent-glow);
+      transition: all 0.3s ease;
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .brand-badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: var(--accent-1);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-glow);
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* 調律トグル */
+    .segmented {
+      display: inline-flex;
+      background: rgba(15, 23, 42, 0.9);
+      padding: 3px;
+      border-radius: 11px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      gap: 3px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .seg-btn:hover {
+      color: var(--text-main);
+    }
+
+    .seg-btn.active {
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      color: #050811;
+      box-shadow: 0 0 14px var(--accent-glow);
+    }
+
+    /* 倍音モード切替ボタン（ヘッダー配置） */
+    .mode-pills {
+      display: inline-flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .mode-pill {
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text-muted);
+      padding: 6px 11px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.22s ease;
+    }
+
+    .mode-pill .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    .mode-pill[data-mode="1"] .dot { background: #38bdf8; }
+    .mode-pill[data-mode="2"] .dot { background: #a78bfa; }
+    .mode-pill[data-mode="3"] .dot { background: #34d399; }
+
+    .mode-pill:hover {
+      border-color: rgba(255, 255, 255, 0.35);
+      color: #fff;
+    }
+
+    .mode-pill.active[data-mode="1"] {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: #38bdf8;
+      color: #e0f2fe;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
+    }
+
+    .mode-pill.active[data-mode="2"] {
+      background: linear-gradient(135deg, rgba(167, 139, 250, 0.22), rgba(245, 158, 11, 0.18));
+      border-color: #a78bfa;
+      color: #f5f3ff;
+      box-shadow: 0 0 16px rgba(167, 139, 250, 0.38);
+    }
+
+    .mode-pill.active[data-mode="3"] {
+      background: linear-gradient(135deg, rgba(52, 211, 153, 0.2), rgba(251, 191, 36, 0.15));
+      border-color: #34d399;
+      color: #ecfdf5;
+      box-shadow: 0 0 16px rgba(52, 211, 153, 0.35);
+    }
+
+    /* =========================================================================
+       3. メインレイアウト
+       ========================================================================= */
+    .main {
+      flex: 1;
+      max-width: 1460px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 12px 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* 楽曲セレクター＆プレイヤー */
+    .songs-section {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent-1);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-title span.sub {
+      text-transform: none;
+      letter-spacing: 0;
+      font-weight: 400;
+      color: var(--text-muted);
+      font-size: 11.5px;
+    }
+
+    .toggle-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .toggle-label input {
+      accent-color: var(--accent-1);
+      cursor: pointer;
+    }
+
+    /* 6曲カードグリッド */
+    .song-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 1200px) {
+      .song-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .song-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .song-card {
+      text-align: left;
+      padding: 10px 11px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      background: rgba(15, 23, 42, 0.65);
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .song-card:hover {
+      background: rgba(30, 41, 59, 0.78);
+      border-color: rgba(148, 163, 184, 0.4);
+      transform: translateY(-1px);
+    }
+
+    .song-card.active {
+      background: linear-gradient(145deg, var(--accent-soft), rgba(15, 23, 42, 0.92));
+      border-color: var(--accent-1);
+      box-shadow: 0 0 18px var(--accent-glow);
+    }
+
+    .song-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 4px;
+    }
+
+    .song-card-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .song-card-desc {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .song-card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      margin-top: 2px;
+    }
+
+    .badge {
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .badge-m1 { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
+    .badge-m2 { background: rgba(167, 139, 250, 0.22); color: #ddd6fe; }
+    .badge-m3 { background: rgba(52, 211, 153, 0.2); color: #6ee7b7; }
+    .badge-bpm { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; }
+
+    /* 再生中イコライザーアニメ */
+    @keyframes eqBar {
+      0%, 100% { transform: scaleY(0.3); }
+      50% { transform: scaleY(1); }
+    }
+    .eq-bars {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 12px;
+      flex-shrink: 0;
+    }
+    .eq-bars span {
+      width: 2.5px;
+      height: 100%;
+      border-radius: 2px;
+      background: var(--accent-1);
+      transform-origin: bottom;
+      animation: eqBar 0.75s ease-in-out infinite;
+    }
+    .eq-bars span:nth-child(2) { animation-delay: 0.18s; background: var(--accent-2); }
+    .eq-bars span:nth-child(3) { animation-delay: 0.36s; }
+
+    /* プレイヤーバー */
+    .player-bar {
+      background: rgba(6, 10, 22, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 12px;
+      padding: 11px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .player-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .transport {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .btn-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: rgba(30, 41, 59, 0.75);
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      transition: all 0.15s ease;
+    }
+
+    .btn-icon:hover {
+      background: rgba(51, 65, 85, 0.9);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    .btn-play {
+      height: 36px;
+      padding: 0 16px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      color: #050811;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 0 18px var(--accent-glow);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .btn-play:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .now-playing {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .now-playing-top {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .now-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .section-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-1);
+      border: 1px solid var(--accent-glow);
+    }
+
+    .sliders-inline {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .slider-box {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11px;
+      color: var(--text-muted);
+      background: rgba(15, 23, 42, 0.75);
+      padding: 5px 10px;
+      border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 78px;
+      height: 5px;
+      border-radius: 999px;
+      background: #1e293b;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      cursor: pointer;
+      box-shadow: 0 0 8px var(--accent-glow);
+    }
+
+    .seek-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .seek-track {
+      flex: 1;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.9);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .seek-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    /* =========================================================================
+       4. 中段：数理インスペクタ & FFTスペクトル
+       ========================================================================= */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: 7fr 5fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 960px) {
+      .telemetry-grid { grid-template-columns: 1fr; }
+    }
+
+    .inspector-panel {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .inspector-cards {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 600px) {
+      .inspector-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .stat-box {
+      background: rgba(6, 10, 22, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .stat-val {
+      font-size: 15px;
+      font-weight: 700;
+      margin-top: 3px;
+      color: #fff;
+    }
+
+    .prime-badge {
+      display: none;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.18);
+      color: var(--gold-bright);
+      border: 1px solid rgba(251, 191, 36, 0.5);
+    }
+
+    .prime-badge.show {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .fft-panel {
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .fft-wrap {
+      width: 100%;
+      height: 76px;
+      border-radius: 10px;
+      background: rgba(4, 7, 15, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      overflow: hidden;
+    }
+
+    /* =========================================================================
+       5. 下段：落下ノートビジュアライザ + 88鍵盤フルピアノ
+       ========================================================================= */
+    .stage-panel {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .stage-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch-r { width: 10px; height: 10px; border-radius: 3px; background: #38bdf8; }
+    .swatch-l { width: 10px; height: 10px; border-radius: 3px; background: #f59e0b; }
+    .swatch-p {
+      width: 7px; height: 7px;
+      background: var(--gold);
+      transform: rotate(45deg);
+      box-shadow: 0 0 6px var(--gold);
+    }
+
+    .piano-scroll {
+      width: 100%;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .piano-scroll::-webkit-scrollbar { height: 7px; }
+    .piano-scroll::-webkit-scrollbar-track { background: #070b14; border-radius: 99px; }
+    .piano-scroll::-webkit-scrollbar-thumb { background: #263550; border-radius: 99px; }
+
+    .piano-sync-wrap {
+      position: relative;
+      width: 100%;
+      min-width: 820px;
+    }
+
+    .falling-box {
+      position: relative;
+      width: 100%;
+      height: 175px;
+      background: linear-gradient(180deg, rgba(4, 7, 16, 0.96) 0%, rgba(10, 16, 32, 0.95) 100%);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-bottom: none;
+      border-radius: 12px 12px 0 0;
+      overflow: hidden;
+    }
+
+    .falling-hint {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    .falling-hint span {
+      background: rgba(5, 8, 17, 0.78);
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+
+    .keyboard-stage {
+      background: #03050a;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-top: 2px solid var(--accent-1);
+      border-radius: 0 0 12px 12px;
+      box-shadow: 0 -4px 18px var(--accent-glow);
+    }
+
+    .piano-keyboard {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      height: 146px;
+      width: 100%;
+    }
+
+    .piano-keyboard.mode-zoom {
+      height: 172px;
+    }
+
+    .white-key {
+      flex: 1 1 0%;
+      min-width: 0;
+      height: 100%;
+      background: linear-gradient(180deg, #f8fafc 0%, #eef2f7 82%, #cbd5e1 100%);
+      border-right: 1px solid #94a3b8;
+      border-bottom: 1px solid #64748b;
+      border-radius: 0 0 5px 5px;
+      position: relative;
+      cursor: pointer;
+      touch-action: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 5px;
+      transition: background 0.05s ease, box-shadow 0.05s ease, transform 0.04s ease;
+    }
+
+    .white-key:first-child { border-left: 1px solid #94a3b8; }
+    .white-key:hover { background: linear-gradient(180deg, #ffffff 0%, #f8fafc 85%, #e2e8f0 100%); }
+
+    .white-key.active-R {
+      background: linear-gradient(180deg, #e0f2fe 0%, #7dd3fc 68%, #0ea5e9 100%);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.9);
+      transform: translateY(1px);
+      z-index: 4;
+    }
+
+    .white-key.active-L {
+      background: linear-gradient(180deg, #fef3c7 0%, #fcd34d 68%, #f59e0b 100%);
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.9);
+      transform: translateY(1px);
+      z-index: 4;
+    }
+
+    .black-key {
+      position: absolute;
+      top: 0;
+      height: 62%;
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 76%, #020617 100%);
+      border: 1px solid #334155;
+      border-top: none;
+      border-radius: 0 0 4px 4px;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.8), inset 0 -2px 3px rgba(255, 255, 255, 0.08);
+      z-index: 20;
+      cursor: pointer;
+      touch-action: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 4px;
+      transition: background 0.05s ease, box-shadow 0.05s ease, transform 0.04s ease;
+    }
+
+    .black-key:hover { background: linear-gradient(180deg, #334155 0%, #1e293b 80%, #0f172a 100%); }
+
+    .black-key.active-R {
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 80%, #0369a1 100%);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.95);
+      border-color: #bae6fd;
+      transform: translateY(1px);
+    }
+
+    .black-key.active-L {
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 80%, #b45309 100%);
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.95);
+      border-color: #fde68a;
+      transform: translateY(1px);
+    }
+
+    /* 素数鍵の黄金ダイヤモンドマーカー */
+    .prime-diamond {
+      width: 5px;
+      height: 5px;
+      background: linear-gradient(135deg, #fef08a, #f59e0b);
+      transform: rotate(45deg);
+      box-shadow: 0 0 6px rgba(251, 191, 36, 0.95);
+      margin-bottom: 3px;
+      pointer-events: none;
+    }
+
+    .key-lbl {
+      font-size: 8.5px;
+      font-weight: 700;
+      color: #0369a1;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .key-num {
+      font-size: 7.5px;
+      color: #64748b;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .kb-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.8);
+      padding: 3px 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .mini-btn {
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(30, 41, 59, 0.85);
+      color: #e2e8f0;
+      border-radius: 5px;
+      padding: 1px 6px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .mini-btn:hover { background: #334155; }
+  </style>
+</head>
+<body data-mode="2">
+
+  <!-- ヘッダー -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">ζ</div>
+        <div>
+          <div class="brand-title">
+            素数ピアノ
+            <span class="brand-badge">Upbeat &amp; Melodic Edition</span>
+          </div>
+          <div class="brand-sub">リーマンゼータ零点 γ₁〜γ₁₁₆ × 3つの倍音モード × 6つのアップテンポ自動演奏曲</div>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <!-- 調律トグル -->
+        <div class="segmented" role="group" aria-label="調律切替">
+          <button id="btn-tuning-zeta" class="seg-btn active">ゼータ零点調律</button>
+          <button id="btn-tuning-12tet" class="seg-btn">標準12平均律</button>
+        </div>
+
+        <!-- 倍音モード切替 -->
+        <div class="mode-pills" role="group" aria-label="倍音モード">
+          <button class="mode-pill" data-mode="1">
+            <span class="dot"></span>Mode 1: 飛び飛び零点 (ベル)
+          </button>
+          <button class="mode-pill active" data-mode="2">
+            <span class="dot"></span>Mode 2: 生の零点比 (幻想鐘)
+          </button>
+          <button class="mode-pill" data-mode="3">
+            <span class="dot"></span>Mode 3: 素数倍音 (クリスタル)
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- メイン -->
+  <main class="main">
+
+    <!-- 楽曲セレクター & プレイヤー -->
+    <section class="panel songs-section">
+      <div class="section-head">
+        <div class="section-title">
+          Upbeat &amp; Melodic Compositions
+          <span class="sub">全6曲（BPM 134〜152）・カードクリックで即再生</span>
+        </div>
+        <div class="toggle-group">
+          <label class="toggle-label">
+            <input id="chk-auto-mode" type="checkbox" checked />
+            <span>推奨モード自動切替</span>
+          </label>
+          <label class="toggle-label">
+            <input id="chk-loop" type="checkbox" />
+            <span>ループ再生</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 6曲カードグリッド -->
+      <div id="song-grid" class="song-grid"></div>
+
+      <!-- プレイヤーバー -->
+      <div class="player-bar">
+        <div class="player-row">
+          <div class="transport">
+            <button id="btn-prev" class="btn-icon" title="前の曲">⏮</button>
+            <button id="btn-play" class="btn-play">
+              <span id="play-icon">▶</span>
+              <span id="play-text">自動演奏を再生</span>
+            </button>
+            <button id="btn-stop" class="btn-icon" title="停止">■</button>
+            <button id="btn-next" class="btn-icon" title="次の曲">⏭</button>
+          </div>
+
+          <div class="now-playing">
+            <div class="now-playing-top">
+              <span id="now-title" class="now-title">《オイラー積の雫 — Allegro》</span>
+              <span id="now-section" class="section-pill">待機中 — Mode 2 推奨</span>
+            </div>
+          </div>
+
+          <div class="sliders-inline">
+            <div class="slider-box">
+              <span>Tempo</span>
+              <input id="slider-tempo" type="range" min="0.75" max="1.40" step="0.05" value="1.00" />
+              <span id="val-tempo" class="mono" style="color:var(--accent-1);min-width:34px;text-align:right;">1.00x</span>
+            </div>
+            <div class="slider-box">
+              <span>Reverb</span>
+              <input id="slider-reverb" type="range" min="0.00" max="0.80" step="0.05" value="0.38" />
+              <span id="val-reverb" class="mono" style="color:var(--accent-2);min-width:30px;text-align:right;">38%</span>
+            </div>
+            <div class="slider-box">
+              <span>Volume</span>
+              <input id="slider-vol" type="range" min="0.10" max="1.00" step="0.02" value="0.80" />
+              <span id="val-vol" class="mono" style="color:#e2e8f0;min-width:30px;text-align:right;">80%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="seek-row">
+          <span id="time-cur" class="mono">00:00</span>
+          <div id="seek-track" class="seek-track">
+            <div id="seek-fill" class="seek-fill"></div>
+          </div>
+          <span id="time-tot" class="mono">00:00</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 中段：数理インスペクタ & FFT -->
+    <section class="telemetry-grid">
+      <div class="panel inspector-panel">
+        <div class="section-head">
+          <div class="section-title">Math &amp; Pitch Inspector</div>
+          <span id="prime-badge" class="prime-badge">◆ 素数鍵 (Prime Key)</span>
+        </div>
+        <div class="inspector-cards">
+          <div class="stat-box">
+            <div class="stat-label">音名 / 鍵盤番号 n</div>
+            <div class="stat-val mono"><span id="ins-note">A4</span> <span id="ins-n" style="font-size:11px;color:var(--accent-1);">n=49</span></div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">非自明零点 γₙ</div>
+            <div id="ins-gamma" class="stat-val mono" style="color:var(--gold-bright);">141.1237</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">周波数 (Hz)</div>
+            <div id="ins-freq" class="stat-val mono" style="color:var(--accent-1);">440.00</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">12平均律とのズレ</div>
+            <div id="ins-cent" class="stat-val mono" style="color:#6ee7b7;">+0.0c</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel fft-panel">
+        <div class="section-head">
+          <div class="section-title">Real-time FFT Spectrum</div>
+          <span id="mode-desc-mini" style="font-size:10.5px;color:var(--text-muted);">Mode 2: 生の零点比 (γₖ/γ₁)</span>
+        </div>
+        <div class="fft-wrap">
+          <canvas id="fft-canvas" style="width:100%;height:100%;display:block;"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 下段：落下ノートビジュアライザ + 88鍵盤 -->
+    <section class="panel stage-panel">
+      <div class="stage-toolbar">
+        <div class="legend">
+          <strong style="color:#f8fafc;">88鍵盤 (A0〜C8)</strong>
+          <span class="legend-item"><span class="swatch-r"></span>右手メロディ</span>
+          <span class="legend-item"><span class="swatch-l"></span>左手伴奏・ベース</span>
+          <span class="legend-item"><span class="swatch-p"></span>素数鍵マーカー</span>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div class="kb-hint">
+            <span>PC鍵盤: Z-M / Q-P</span>
+            <button id="btn-oct-down" class="mini-btn">-</button>
+            <span id="lbl-oct" class="mono" style="color:var(--accent-1);font-weight:700;">C4</span>
+            <button id="btn-oct-up" class="mini-btn">+</button>
+          </div>
+          <div class="segmented" style="padding:2px;">
+            <button id="btn-fit" class="seg-btn active" style="padding:3px 9px;font-size:11px;">全88鍵フィット</button>
+            <button id="btn-zoom" class="seg-btn" style="padding:3px 9px;font-size:11px;">拡大スクロール</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="piano-scroll" class="piano-scroll">
+        <div id="piano-sync-wrap" class="piano-sync-wrap">
+          <div class="falling-box">
+            <canvas id="falling-canvas" style="width:100%;height:100%;display:block;"></canvas>
+            <div id="falling-hint" class="falling-hint">
+              <span>曲を選んで再生すると、光のノートとスパークが88鍵盤へ降り注ぎます（手動演奏・セッション可能）</span>
+            </div>
+          </div>
+          <div class="keyboard-stage">
+            <div id="piano-keyboard" class="piano-keyboard"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. 数学的コア：リーマンゼータ関数の非自明零点 γ_1 〜 γ_116
+     * =========================================================================
+     */
+    const ZETA_ZEROS = [
+      14.13472514, 21.02203964, 25.01085758, 30.42487613, 32.93506159, 37.58617816, 40.91871901, 43.32707328,
+      48.00515088, 49.77383248, 52.97032148, 56.44624770, 59.34704400, 60.83177852, 65.11254405, 67.07981053,
+      69.54640171, 72.06715767, 75.70469070, 77.14484007, 79.33737502, 82.91038085, 84.73549298, 87.42527461,
+      88.80911121, 92.49189927, 94.65134404, 95.87063423, 98.83119422, 101.31785101, 103.72553804, 105.44662305,
+      107.16861118, 111.02953554, 111.87465918, 114.32022092, 116.22668032, 118.79078287, 121.37012500, 122.94682929,
+      124.25681855, 127.51668388, 129.57870420, 131.08768853, 133.49773720, 134.75650975, 138.11604205, 139.73620895,
+      141.12370740, 143.11184581, 146.00098249, 147.42276534, 150.05352042, 150.92525761, 153.02469381, 156.11290929,
+      157.59759182, 158.84998817, 161.18896414, 163.03070969, 165.53706919, 167.18443998, 169.09451542, 169.91197648,
+      173.41153652, 174.75419152, 176.44143430, 178.37740778, 179.91648402, 182.20707848, 184.87446785, 185.59878368,
+      187.22892258, 189.41615866, 192.02665636, 193.07972660, 195.26539668, 196.87648184, 198.01530968, 201.26475194,
+      202.49359451, 204.18967180, 205.39469720, 207.90625889, 209.57650972, 211.69086259, 213.34791936, 214.54704478,
+      216.16953851, 219.06759635, 220.71491884, 221.43070556, 224.00700025, 224.98332467, 227.42144428, 229.33741331,
+      231.25018870, 231.98723525, 233.69340418, 236.52422967, 237.76920407, 239.55547757, 241.04915780, 242.82327173,
+      244.02116400, 247.13699008, 248.10199015, 249.57368964, 251.01494780, 253.06998675, 255.30625640, 256.44663578,
+      258.61043823, 260.80501207, 263.57389310, 266.61497378
+    ];
+
+    const TWO_PI = 2 * Math.PI;
+    const TWO_PI_E = TWO_PI * Math.E;
+    const GAMMA_1 = ZETA_ZEROS[0];
+    const N_SMOOTH_1 = (GAMMA_1 / TWO_PI) * Math.log(GAMMA_1 / TWO_PI_E);
+
+    function unfoldGamma(g) {
+      return (g / TWO_PI) * Math.log(g / TWO_PI_E) - N_SMOOTH_1;
+    }
+
+    function getZetaFreq(idx) {
+      const i = Math.max(0, Math.min(ZETA_ZEROS.length - 1, idx));
+      return 27.5 * Math.pow(2, unfoldGamma(ZETA_ZEROS[i]) / 12);
+    }
+
+    function get12TetFreq(idx) {
+      return 27.5 * Math.pow(2, idx / 12);
+    }
+
+    function isPrime(n) {
+      if (n < 2) return false;
+      for (let i = 2; i * i <= n; i++) {
+        if (n % i === 0) return false;
+      }
+      return true;
+    }
+
+    const NOTE_NAMES = ['A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#'];
+    const KEYS_DATA = [];
+    for (let k = 0; k < 88; k++) {
+      const n = k + 1;
+      const noteName = NOTE_NAMES[k % 12];
+      const octave = Math.floor((k + 9) / 12);
+      const zetaFreq = getZetaFreq(k);
+      const tetFreq = get12TetFreq(k);
+      KEYS_DATA.push({
+        k, n,
+        name: `${noteName}${octave}`,
+        noteName, octave,
+        isBlack: noteName.includes('#'),
+        isPrime: isPrime(n),
+        gamma: ZETA_ZEROS[k],
+        zetaFreq, tetFreq,
+        centsDiff: 1200 * Math.log2(zetaFreq / tetFreq)
+      });
+    }
+
+    const FLAT_MAP = { Bb: 'A#', Db: 'C#', Eb: 'D#', Gb: 'F#', Ab: 'G#' };
+    function noteToKey(str) {
+      if (typeof str === 'number') return Math.max(0, Math.min(87, str));
+      const m = /^([A-G][b#]?)(-?\d)$/.exec(str.trim());
+      if (!m) return 39;
+      const p = FLAT_MAP[m[1]] || m[1];
+      const target = `${p}${m[2]}`;
+      const found = KEYS_DATA.find(x => x.name === target);
+      return found ? found.k : 39;
+    }
+
+    /**
+     * =========================================================================
+     * 2. アプリケーション状態
+     * =========================================================================
+     */
+    const state = {
+      tuning: 'zeta',
+      mode: 2,
+      reverbMix: 0.38,
+      volume: 0.80,
+      tempoMult: 1.00,
+      autoSwitchMode: true,
+      loop: false,
+      kbOctave: 4
+    };
+
+    const MODE_DESC = {
+      1: 'Mode 1: 飛び飛び零点倍音 (Transparent Handbell / Celesta)',
+      2: 'Mode 2: 生の零点比 γₖ/γ₁ (Mystic Zeta Bell / Gamelan)',
+      3: 'Mode 3: 素数倍音 1,2,3,5,7,11 (Crystal Prime Bell / Piano)'
+    };
+
+    /**
+     * =========================================================================
+     * 3. Web Audio API 音源エンジン（アップテンポ最適化・3倍音モード）
+     * =========================================================================
+     */
+    let audioCtx = null;
+    let masterGain = null;
+    let dryGain = null;
+    let wetGain = null;
+    let convolver = null;
+    let compressor = null;
+    let analyser = null;
+
+    function initAudio() {
+      if (audioCtx) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = state.volume;
+
+      dryGain = audioCtx.createGain();
+      dryGain.gain.value = 1 - state.reverbMix * 0.42;
+
+      wetGain = audioCtx.createGain();
+      wetGain.gain.value = state.reverbMix;
+
+      convolver = audioCtx.createConvolver();
+      convolver.buffer = createHallReverbIR(audioCtx, 2.6, 2.7);
+
+      compressor = audioCtx.createDynamicsCompressor();
+      compressor.threshold.value = -14;
+      compressor.knee.value = 24;
+      compressor.ratio.value = 5.5;
+      compressor.attack.value = 0.003;
+      compressor.release.value = 0.22;
+
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 1024;
+      analyser.smoothingTimeConstant = 0.80;
+
+      dryGain.connect(compressor);
+      wetGain.connect(convolver);
+      convolver.connect(compressor);
+      compressor.connect(masterGain);
+      masterGain.connect(analyser);
+      analyser.connect(audioCtx.destination);
+    }
+
+    function createHallReverbIR(ctx, duration, decay) {
+      const sr = ctx.sampleRate;
+      const len = Math.floor(sr * duration);
+      const buf = ctx.createBuffer(2, len, sr);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = buf.getChannelData(ch);
+        let lp = 0;
+        for (let i = 0; i < len; i++) {
+          const env = Math.pow(1 - i / len, decay);
+          const n = Math.random() * 2 - 1;
+          lp = lp * 0.58 + n * 0.42;
+          d[i] = lp * env * 0.68;
+        }
+      }
+      return buf;
+    }
+
+    function buildPartials(k) {
+      const freqAt = (idx) => (state.tuning === 'zeta' ? getZetaFreq(idx) : get12TetFreq(idx));
+      const baseFreq = freqAt(k);
+      // 高音ほど減衰を速くしてアップテンポでも濁らない設計
+      const regDecay = 1.25 - (k / 87) * 0.78;
+
+      if (state.mode === 1) {
+        // Mode 1: 飛び飛び零点倍音 (Transparent Handbell / Celesta)
+        return [
+          { freq: baseFreq,        amp: 0.54, decay: 2.5 * regDecay, detune: 0 },
+          { freq: freqAt(k + 12),  amp: 0.27, decay: 1.6 * regDecay, detune: 0 },
+          { freq: freqAt(k + 15),  amp: 0.045, decay: 0.85 * regDecay, detune: 0 },
+          { freq: freqAt(k + 19),  amp: 0.14, decay: 1.15 * regDecay, detune: 0 },
+          { freq: freqAt(k + 24),  amp: 0.085, decay: 0.75 * regDecay, detune: 0 },
+          { freq: freqAt(k + 28),  amp: 0.045, decay: 0.45 * regDecay, detune: 0 }
+        ];
+      } else if (state.mode === 2) {
+        // Mode 2: 生の零点比 (Mystic Zeta Bell / Gamelan)
+        // γ_k / γ_1 (k=1..6): 1.000, 1.48726, 1.76946, 2.15249, 2.33012, 2.65913
+        const ratios = [
+          { r: ZETA_ZEROS[0] / GAMMA_1, amp: 0.54, decay: 2.7 * regDecay, detune: 0 },
+          { r: ZETA_ZEROS[1] / GAMMA_1, amp: 0.22, decay: 1.25 * regDecay, detune: 2.6 },
+          { r: ZETA_ZEROS[2] / GAMMA_1, amp: 0.14, decay: 0.82 * regDecay, detune: -2.4 },
+          { r: ZETA_ZEROS[3] / GAMMA_1, amp: 0.13, decay: 0.95 * regDecay, detune: 3.1 },
+          { r: ZETA_ZEROS[4] / GAMMA_1, amp: 0.10, decay: 0.65 * regDecay, detune: -2.8 },
+          { r: ZETA_ZEROS[5] / GAMMA_1, amp: 0.055, decay: 0.32 * regDecay, detune: 0 }
+        ];
+        return ratios.map(item => ({
+          freq: baseFreq * item.r,
+          amp: item.amp,
+          decay: item.decay,
+          detune: item.detune
+        }));
+      } else {
+        // Mode 3: 素数倍音 (Crystal Prime Bell / Piano): 1, 2, 3, 5, 7, 11
+        return [
+          { freq: baseFreq * 1,  amp: 0.54, decay: 2.6 * regDecay, detune: 0 },
+          { freq: baseFreq * 2,  amp: 0.26, decay: 1.65 * regDecay, detune: 1.4 },
+          { freq: baseFreq * 3,  amp: 0.15, decay: 1.05 * regDecay, detune: -1.4 },
+          { freq: baseFreq * 5,  amp: 0.085, decay: 0.62 * regDecay, detune: 0 },
+          { freq: baseFreq * 7,  amp: 0.048, decay: 0.36 * regDecay, detune: 0 },
+          { freq: baseFreq * 11, amp: 0.024, decay: 0.20 * regDecay, detune: 0 }
+        ];
+      }
+    }
+
+    function triggerSynthNote(k, velocity = 0.8, when = null) {
+      if (k < 0 || k > 87) return;
+      initAudio();
+
+      const now = audioCtx.currentTime;
+      const startTime = when !== null ? Math.max(now, when) : now;
+      const partials = buildPartials(k);
+      const vel = Math.max(0.05, Math.min(1.0, velocity));
+      const nyquist = audioCtx.sampleRate * 0.47;
+      const regComp = k > 66 ? 0.72 : (k < 18 ? 1.12 : 1.0);
+
+      const noteGain = audioCtx.createGain();
+      noteGain.gain.value = vel * regComp * 0.45;
+
+      let outNode = noteGain;
+      if (audioCtx.createStereoPanner) {
+        const panner = audioCtx.createStereoPanner();
+        panner.pan.setValueAtTime(((k / 87) * 2 - 1) * 0.55, startTime);
+        noteGain.connect(panner);
+        outNode = panner;
+      }
+      outNode.connect(dryGain);
+      outNode.connect(wetGain);
+
+      let maxEnd = startTime + 0.15;
+      partials.forEach(p => {
+        if (p.freq >= nyquist || p.freq < 18) return;
+        const osc = audioCtx.createOscillator();
+        const env = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(p.freq, startTime);
+        if (p.detune) osc.detune.setValueAtTime(p.detune, startTime);
+
+        const attack = 0.0045;
+        const decay = Math.max(0.10, p.decay);
+        const endTime = startTime + attack + decay;
+        if (endTime > maxEnd) maxEnd = endTime;
+
+        env.gain.setValueAtTime(0.0001, startTime);
+        env.gain.linearRampToValueAtTime(p.amp, startTime + attack);
+        env.gain.exponentialRampToValueAtTime(0.0001, endTime);
+
+        osc.connect(env);
+        env.connect(noteGain);
+        osc.start(startTime);
+        osc.stop(endTime + 0.03);
+      });
+
+      const ms = Math.max(180, (maxEnd - now + 0.12) * 1000);
+      setTimeout(() => {
+        try {
+          noteGain.disconnect();
+          if (outNode !== noteGain) outNode.disconnect();
+        } catch (e) {}
+      }, ms);
+    }
+
+    /**
+     * =========================================================================
+     * 4. 全6曲のアップテンポ＆メロディアスなオリジナル楽曲データ
+     * =========================================================================
+     */
+    function buildSongs() {
+      const songs = [];
+
+      // -----------------------------------------------------------------------
+      // 1. 《オイラー積の雫 — Allegro》 [Mode 2 / BPM 148] (~52秒)
+      //    素数周期 (2, 3, 5, 7) の8分音符ポリリズム＋上昇ベース＆転調クライマックス
+      // -----------------------------------------------------------------------
+      {
+        const events = [];
+        const add = (t, n, d, v, h) => events.push({ timeBeat: t, key: noteToKey(n), durationBeat: d, velocity: v, hand: h });
+
+        const c2 = ['A3', 'E4'];
+        const c3 = ['C4', 'G4', 'B4'];
+        const c5 = ['F4', 'A4', 'C5', 'E5', 'G5'];
+        const c7 = ['D5', 'E5', 'G5', 'A5', 'B5', 'D6', 'E5'];
+
+        // 全256個の8分音符 (= 128拍)
+        for (let step = 0; step < 256; step++) {
+          const t = step * 0.5;
+          // 後半 (step 128..224) は+2半音転調して高揚感を作る
+          const shift = (step >= 128 && step < 224) ? 2 : 0;
+
+          if (step < 244 && step % 2 === 0) {
+            add(t, noteToKey(c2[(step / 2) % 2]) + shift, 0.7, 0.52, 'L');
+          }
+          if (step >= 16 && step < 236 && step % 3 === 0) {
+            add(t, noteToKey(c3[(step / 3) % 3]) + shift, 1.0, 0.66, 'R');
+          }
+          if (step >= 40 && step < 224 && step % 5 === 0) {
+            add(t, noteToKey(c5[(step / 5) % 5]) + shift, 1.3, 0.76, 'R');
+          }
+          if (step >= 80 && step < 208 && step % 7 === 0) {
+            add(t, noteToKey(c7[(step / 7) % 7]) + shift, 1.8, 0.84, 'R');
+          }
+
+          // 疾走する上昇ベースライン（8ステップ = 4拍ごと）
+          if (step >= 32 && step < 224 && step % 8 === 0) {
+            const bassSeq = ['F2', 'G2', 'A2', 'C3', 'D2', 'E2', 'F2', 'G2'];
+            const bIdx = Math.floor((step - 32) / 8) % bassSeq.length;
+            add(t, noteToKey(bassSeq[bIdx]) + shift, 3.6, 0.74, 'L');
+            add(t + 2.0, noteToKey(bassSeq[bIdx]) + 12 + shift, 1.6, 0.52, 'L');
+          }
+        }
+        // フィナーレの鐘和音
+        add(124, 'A2', 5.0, 0.72, 'L');
+        add(124.5, 'E3', 4.5, 0.62, 'L');
+        add(125, 'C5', 4.5, 0.74, 'R');
+        add(125.5, 'G5', 4.5, 0.76, 'R');
+        add(126, 'A5', 4.0, 0.80, 'R');
+
+        songs.push({
+          id: 'euler-allegro',
+          title: 'オイラー積の雫 — Allegro',
+          desc: '素数周期(2,3,5,7)が疾走するポリリズム＆転調クライマックス。',
+          recommendedMode: 2,
+          bpm: 148,
+          totalBeats: 130,
+          sections: [
+            { startBeat: 0, label: 'Intro — p=2,3 疾走パルス' },
+            { startBeat: 20, label: 'Aメロ — p=5 ポリリズム展開' },
+            { startBeat: 40, label: 'Bメロ — p=7 高音の鐘の煌めき' },
+            { startBeat: 64, label: 'Climax — 全音転調＆上昇ベース' },
+            { startBeat: 112, label: 'Outro — ほどける雫' }
+          ],
+          events
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // 2. 《臨界線のワルツ・ブリランテ》 [Mode 1 / BPM 152 / 3/4] (~52秒)
+      //    G Major -> E minor -> C Major -> D7 の華やかで歌うような高速ワルツ
+      // -----------------------------------------------------------------------
+      {
+        const events = [];
+        const add = (t, n, d, v, h) => events.push({ timeBeat: t, key: noteToKey(n), durationBeat: d, velocity: v, hand: h });
+
+        const waltzBar = (bar, b, c1, c2, vel = 0.56) => {
+          const t = bar * 3;
+          add(t, b, 2.6, vel + 0.10, 'L');
+          add(t + 1, c1, 0.9, vel - 0.04, 'L');
+          add(t + 1, c2, 0.9, vel - 0.06, 'L');
+          add(t + 2, c1, 0.9, vel - 0.08, 'L');
+          add(t + 2, c2, 0.9, vel - 0.10, 'L');
+        };
+
+        const prog = [
+          ['G2', 'B3', 'D4'], ['G2', 'B3', 'D4'], ['E2', 'G3', 'B3'], ['E2', 'G3', 'B3'],
+          ['C2', 'E3', 'G3'], ['A2', 'C3', 'E3'], ['D2', 'F#3', 'A3'], ['D2', 'F#3', 'C4']
+        ];
+
+        // 44小節 = 132拍
+        // Intro (0..3)
+        waltzBar(0, 'G2', 'B3', 'D4', 0.50);
+        waltzBar(1, 'D2', 'A3', 'C4', 0.50);
+        waltzBar(2, 'G2', 'B3', 'D4', 0.54);
+        waltzBar(3, 'D2', 'F#3', 'C4', 0.56);
+        // Introキラキラ分散和音
+        ['D5', 'G5', 'B5', 'A5', 'F#5', 'D5'].forEach((n, i) => add(i * 1.0, n, 1.2, 0.62, 'R'));
+        ['B4', 'D5', 'G5', 'F#5', 'A5', 'D6'].forEach((n, i) => add(6 + i * 1.0, n, 1.2, 0.68, 'R'));
+
+        // Aメロ (bars 4..19: 2周)
+        for (let rep = 0; rep < 2; rep++) {
+          const baseBar = 4 + rep * 8;
+          prog.forEach((p, i) => waltzBar(baseBar + i, p[0], p[1], p[2], 0.58));
+          const bt = baseBar * 3;
+          const melA = [
+            [0, 'B4', 1.5, 0.78], [1.5, 'C5', 0.5, 0.70], [2, 'D5', 1.0, 0.76],
+            [3, 'G5', 2.0, 0.84], [5, 'F#5', 1.0, 0.74],
+            [6, 'E5', 1.5, 0.78], [7.5, 'D5', 0.5, 0.70], [8, 'B4', 1.0, 0.74],
+            [9, 'E5', 2.5, 0.80],
+            [12, 'C5', 1.0, 0.76], [13, 'E5', 1.0, 0.78], [14, 'G5', 1.0, 0.82],
+            [15, 'A5', 2.0, 0.86], [17, 'G5', 1.0, 0.76],
+            [18, 'F#5', 1.5, 0.78], [19.5, 'E5', 0.5, 0.70], [20, 'D5', 1.0, 0.74],
+            [21, rep === 0 ? 'A4' : 'D5', 2.5, 0.76]
+          ];
+          melA.forEach(([dt, n, d, v]) => add(bt + dt, n, d, v, 'R'));
+        }
+
+        // サビ / ブリランテ (bars 20..35: 高音域の華やかな舞踏)
+        const progSabi = [
+          ['C2', 'G3', 'E4'], ['D2', 'A3', 'F#4'], ['B1', 'F#3', 'D4'], ['E2', 'B3', 'G4'],
+          ['A2', 'E3', 'C4'], ['D2', 'A3', 'F#4'], ['G2', 'D3', 'B3'], ['G2', 'D3', 'B3']
+        ];
+        for (let rep = 0; rep < 2; rep++) {
+          const baseBar = 20 + rep * 8;
+          progSabi.forEach((p, i) => waltzBar(baseBar + i, p[0], p[1], p[2], 0.64));
+          const bt = baseBar * 3;
+          const melS = [
+            [0, 'E5', 1.0, 0.84], [1, 'G5', 1.0, 0.86], [2, 'C6', 1.0, 0.90],
+            [3, 'B5', 1.5, 0.88], [4.5, 'A5', 0.5, 0.78], [5, 'F#5', 1.0, 0.82],
+            [6, 'D5', 1.0, 0.80], [7, 'F#5', 1.0, 0.84], [8, 'B5', 1.0, 0.88],
+            [9, 'A5', 1.5, 0.86], [10.5, 'G5', 0.5, 0.78], [11, 'E5', 1.0, 0.80],
+            [12, 'C5', 0.5, 0.76], [12.5, 'E5', 0.5, 0.78], [13, 'A5', 1.0, 0.86], [14, 'C6', 1.0, 0.90],
+            [15, 'B5', 1.0, 0.88], [16, 'A5', 1.0, 0.84], [17, 'F#5', 1.0, 0.82],
+            [18, 'G5', 2.0, 0.90], [20, 'D5', 1.0, 0.78],
+            [21, rep === 0 ? 'B5' : 'G5', 2.6, 0.88]
+          ];
+          melS.forEach(([dt, n, d, v]) => add(bt + dt, n, d, v, 'R'));
+        }
+
+        // Outro (bars 36..41)
+        waltzBar(36, 'C2', 'E3', 'G3', 0.55);
+        waltzBar(37, 'D2', 'F#3', 'A3', 0.58);
+        ['G4', 'B4', 'D5', 'G5', 'B5', 'D6', 'G6'].forEach((n, i) => add(114 + i * 0.5, n, 2.5, 0.68 + i * 0.03, 'R'));
+        add(114, 'G2', 6.0, 0.74, 'L');
+        add(114.5, 'D3', 5.5, 0.62, 'L');
+
+        songs.push({
+          id: 'waltz-brillante',
+          title: '臨界線のワルツ・ブリランテ',
+          desc: 'モード1の透明な和音美が舞い踊る、華やかで歌うような高速3/4ワルツ。',
+          recommendedMode: 1,
+          bpm: 152,
+          totalBeats: 123,
+          sections: [
+            { startBeat: 0, label: 'Intro — 煌めく分散和音' },
+            { startBeat: 12, label: 'Aメロ — 華麗なワルツ主題' },
+            { startBeat: 60, label: 'サビ — ブリランテ高音舞踏' },
+            { startBeat: 108, label: 'Outro — 輝かしい終止' }
+          ],
+          events
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // 3. 《素数星雲のトッカータ》 [Mode 3 / BPM 138 / 4/4] (~52秒)
+      //    Em -> G -> C -> B7 のバロック〜現代ピアノ風疾走トッカータ
+      // -----------------------------------------------------------------------
+      {
+        const events = [];
+        const add = (t, n, d, v, h) => events.push({ timeBeat: t, key: noteToKey(n), durationBeat: d, velocity: v, hand: h });
+
+        // 8分音符推進アルペジオ伴奏 (1小節 = 4拍)
+        const arpBar = (bar, notes, vel = 0.58) => {
+          const bt = bar * 4;
+          for (let i = 0; i < 8; i++) {
+            add(bt + i * 0.5, notes[i % notes.length], 0.55, i === 0 ? vel + 0.14 : vel, 'L');
+          }
+        };
+
+        const emArp = ['E2', 'B2', 'E3', 'G3', 'B3', 'G3', 'E3', 'B2'];
+        const gArp  = ['G2', 'D3', 'G3', 'B3', 'D4', 'B3', 'G3', 'D3'];
+        const cArp  = ['C2', 'G2', 'C3', 'E3', 'G3', 'E3', 'C3', 'G2'];
+        const b7Arp = ['B1', 'F#2', 'B2', 'D#3', 'F#3', 'D#3', 'B2', 'F#2'];
+        const amArp = ['A2', 'E3', 'A3', 'C4', 'E4', 'C4', 'A3', 'E3'];
+
+        // Intro (bars 0..3): トッカータ駆動開始
+        arpBar(0, emArp, 0.56);
+        arpBar(1, emArp, 0.60);
+        arpBar(2, cArp, 0.60);
+        arpBar(3, b7Arp, 0.64);
+        ['E5', 'B4', 'G4', 'B4', 'E5', 'F#5', 'G5', 'F#5'].forEach((n, i) => add(8 + i * 0.5, n, 0.5, 0.66, 'R'));
+        ['D#5', 'F#5', 'B5', 'A5', 'G5', 'F#5', 'E5', 'D#5'].forEach((n, i) => add(12 + i * 0.5, n, 0.5, 0.72, 'R'));
+
+        // Aメロ (bars 4..11)
+        const chA = [emArp, gArp, cArp, b7Arp, emArp, amArp, cArp, b7Arp];
+        chA.forEach((a, i) => arpBar(4 + i, a, 0.60));
+        const melA = [
+          [16, 'E5', 1.5, 0.84], [17.5, 'G5', 0.5, 0.78], [18, 'F#5', 1.0, 0.80], [19, 'E5', 1.0, 0.76],
+          [20, 'D5', 1.5, 0.82], [21.5, 'G5', 0.5, 0.80], [22, 'B5', 2.0, 0.86],
+          [24, 'C6', 1.0, 0.88], [25, 'B5', 1.0, 0.82], [26, 'A5', 1.0, 0.80], [27, 'G5', 1.0, 0.78],
+          [28, 'F#5', 2.0, 0.84], [30, 'D#5', 2.0, 0.80],
+          [32, 'E5', 1.0, 0.84], [33, 'F#5', 0.5, 0.78], [33.5, 'G5', 0.5, 0.80], [34, 'B5', 2.0, 0.88],
+          [36, 'A5', 1.0, 0.84], [37, 'G5', 1.0, 0.80], [38, 'F#5', 1.0, 0.78], [39, 'E5', 1.0, 0.76],
+          [40, 'G5', 1.5, 0.84], [41.5, 'A5', 0.5, 0.82], [42, 'G5', 1.0, 0.80], [43, 'E5', 1.0, 0.78],
+          [44, 'F#5', 3.5, 0.86]
+        ];
+        melA.forEach(([t, n, d, v]) => add(t, n, d, v, 'R'));
+
+        // サビ / 疾走クライマックス (bars 12..23)
+        const chS = [cArp, gArp, amArp, emArp, cArp, b7Arp, emArp, b7Arp, cArp, gArp, amArp, b7Arp];
+        chS.forEach((a, i) => arpBar(12 + i, a, 0.66));
+        const melS = [
+          [48, 'E5', 0.5, 0.82], [48.5, 'G5', 0.5, 0.84], [49, 'C6', 1.5, 0.92], [50.5, 'B5', 0.5, 0.84], [51, 'A5', 1.0, 0.84],
+          [52, 'G5', 1.5, 0.88], [53.5, 'F#5', 0.5, 0.80], [54, 'D5', 1.0, 0.80], [55, 'G5', 1.0, 0.84],
+          [56, 'A5', 1.0, 0.88], [57, 'B5', 1.0, 0.90], [58, 'C6', 1.0, 0.92], [59, 'A5', 1.0, 0.84],
+          [60, 'B5', 3.0, 0.92], [63, 'G5', 1.0, 0.82],
+          [64, 'E6', 1.5, 0.94], [65.5, 'D6', 0.5, 0.86], [66, 'C6', 1.0, 0.88], [67, 'B5', 1.0, 0.84],
+          [68, 'A5', 1.0, 0.86], [69, 'F#5', 1.0, 0.84], [70, 'B5', 2.0, 0.90],
+          [72, 'G5', 0.5, 0.84], [72.5, 'A5', 0.5, 0.86], [73, 'B5', 1.0, 0.90], [74, 'E6', 2.0, 0.95],
+          [76, 'D#6', 1.5, 0.92], [77.5, 'B5', 0.5, 0.84], [78, 'F#5', 2.0, 0.86],
+          // 後半クライマックス
+          [80, 'C6', 1.0, 0.92], [81, 'B5', 1.0, 0.88], [82, 'A5', 1.0, 0.86], [83, 'G5', 1.0, 0.84],
+          [84, 'B5', 1.5, 0.92], [85.5, 'A5', 0.5, 0.84], [86, 'G5', 2.0, 0.88],
+          [88, 'A5', 1.0, 0.90], [89, 'C6', 1.0, 0.92], [90, 'E6', 2.0, 0.95],
+          [92, 'D#6', 2.0, 0.92], [94, 'B5', 2.0, 0.88]
+        ];
+        melS.forEach(([t, n, d, v]) => add(t, n, d, v, 'R'));
+
+        // Outro (bars 24..27)
+        arpBar(24, emArp, 0.62);
+        arpBar(25, emArp, 0.54);
+        add(104, 'E2', 6.0, 0.82, 'L');
+        add(104, 'B2', 5.5, 0.70, 'L');
+        add(104.25, 'E5', 5.5, 0.86, 'R');
+        add(104.5, 'G5', 5.0, 0.82, 'R');
+        add(104.75, 'B5', 5.0, 0.84, 'R');
+        add(105.0, 'E6', 5.0, 0.88, 'R');
+
+        songs.push({
+          id: 'prime-toccata',
+          title: '素数星雲のトッカータ',
+          desc: 'モード3のクリスタル倍音が炸裂する、Em→G→C→B7の疾走トッカータ。',
+          recommendedMode: 3,
+          bpm: 138,
+          totalBeats: 112,
+          sections: [
+            { startBeat: 0, label: 'Intro — トッカータ駆動' },
+            { startBeat: 16, label: 'Aメロ — 切なく力強い主題' },
+            { startBeat: 48, label: 'サビ — 星雲の疾走クライマックス' },
+            { startBeat: 96, label: 'Outro — Eマイナーの輝き' }
+          ],
+          events
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // 4. 《ゼータ・カリヨン狂詩曲》 [Mode 2 / BPM 142 / 4/4] (~51秒)
+      //    双子素数モチーフ × 16ビート・コテカン掛け合い × 祝祭の鐘サビ
+      // -----------------------------------------------------------------------
+      {
+        const events = [];
+        const add = (t, n, d, v, h) => events.push({ timeBeat: t, key: noteToKey(n), durationBeat: d, velocity: v, hand: h });
+
+        // Intro (0..15): 祝祭の鐘の呼びかけ（双子素数鍵 41,43 と 59,61）
+        for (let i = 0; i < 4; i++) {
+          const bt = i * 4;
+          add(bt, 'D2', 3.5, 0.80, 'L');
+          add(bt + 1.5, 'A2', 1.5, 0.62, 'L');
+          add(bt + 2.5, 'D3', 1.2, 0.64, 'L');
+          add(bt, 40, 1.0, 0.74, 'R');       // n=41 (prime)
+          add(bt + 0.5, 42, 1.0, 0.72, 'R'); // n=43 (prime)
+          add(bt + 2.0, 58, 1.2, 0.78, 'R'); // n=59 (prime)
+          add(bt + 2.5, 60, 1.2, 0.76, 'R'); // n=61 (prime)
+        }
+
+        // Aメロ (16..47): 16ビート・コテカン風シンコペーション (D-F-G-A-C ペンタトニック)
+        const kotekan = ['D5', 'A4', 'C5', 'D5', 'F5', 'D5', 'A4', 'G4'];
+        for (let bar = 4; bar < 12; bar++) {
+          const bt = bar * 4;
+          const bass = ['D2', 'C2', 'Bb1', 'A1'][bar % 4];
+          add(bt, bass, 1.5, 0.82, 'L');
+          add(bt + 1.5, bass, 1.0, 0.68, 'L');
+          add(bt + 2.5, noteToKey(bass) + 12, 1.2, 0.72, 'L');
+          for (let s = 0; s < 8; s++) {
+            const note = kotekan[(s + bar) % kotekan.length];
+            const accent = (s === 0 || s === 3 || s === 6) ? 0.84 : 0.58;
+            add(bt + s * 0.5, note, 0.45, accent, 'R');
+          }
+        }
+
+        // サビ / 壮大な鐘の狂詩曲 (48..95)
+        const sabiBass = ['Bb1', 'C2', 'D2', 'D2', 'Bb1', 'C2', 'A1', 'D2', 'G1', 'A1', 'Bb1', 'C2'];
+        const sabiMel = [
+          [48, 'F5', 1.0], [49, 'G5', 1.0], [50, 'A5', 1.5], [51.5, 'G5', 0.5],
+          [52, 'E5', 1.0], [53, 'G5', 1.0], [54, 'C6', 2.0],
+          [56, 'D6', 1.5], [57.5, 'C6', 0.5], [58, 'A5', 1.0], [59, 'G5', 1.0],
+          [60, 'A5', 2.5], [62.5, 'F5', 1.5],
+          [64, 'D5', 1.0], [65, 'F5', 1.0], [66, 'Bb5', 1.5], [67.5, 'A5', 0.5],
+          [68, 'G5', 1.0], [69, 'A5', 1.0], [70, 'C6', 2.0],
+          [72, 'A5', 1.5], [73.5, 'G5', 0.5], [74, 'E5', 1.0], [75, 'A5', 1.0],
+          [76, 'D6', 3.0], [79, 'C6', 1.0],
+          // 祝祭の連打クライマックス
+          [80, 'Bb5', 1.0], [81, 'A5', 1.0], [82, 'G5', 1.0], [83, 'F5', 1.0],
+          [84, 'A5', 1.0], [85, 'G5', 1.0], [86, 'E5', 1.0], [87, 'A5', 1.0],
+          [88, 'Bb5', 1.0], [89, 'C6', 1.0], [90, 'D6', 1.0], [91, 'F6', 1.0],
+          [92, 'E6', 1.5], [93.5, 'C6', 0.5], [94, 'G5', 2.0]
+        ];
+        sabiBass.forEach((b, i) => {
+          const bt = 48 + i * 4;
+          add(bt, b, 2.0, 0.84, 'L');
+          add(bt + 0.5, noteToKey(b) + 7, 1.5, 0.62, 'L');
+          add(bt + 2.0, noteToKey(b) + 12, 1.8, 0.72, 'L');
+          add(bt + 3.0, noteToKey(b) + 7, 0.9, 0.60, 'L');
+        });
+        sabiMel.forEach(([t, n, d]) => add(t, n, d, 0.88, 'R'));
+
+        // Outro (96..115): 大聖堂の鐘の終結
+        add(96, 'D2', 6.0, 0.88, 'L');
+        add(96, 'A2', 5.5, 0.74, 'L');
+        add(96.5, 'D5', 5.0, 0.84, 'R');
+        add(97.0, 'A5', 5.0, 0.86, 'R');
+        add(97.5, 'D6', 5.5, 0.90, 'R');
+        add(102, 70, 5.0, 0.76, 'R'); // n=71 (twin prime)
+        add(103, 72, 5.0, 0.74, 'R'); // n=73 (twin prime)
+
+        songs.push({
+          id: 'zeta-carillon',
+          title: 'ゼータ・カリヨン狂詩曲',
+          desc: '双子素数とコテカン風シンコペーションが交錯する祝祭の鐘ラプソディ。',
+          recommendedMode: 2,
+          bpm: 142,
+          totalBeats: 112,
+          sections: [
+            { startBeat: 0, label: 'Intro — 双子素数の鐘楼' },
+            { startBeat: 16, label: 'Aメロ — 16ビート・コテカン' },
+            { startBeat: 48, label: 'サビ — 祝祭のカリヨン狂詩曲' },
+            { startBeat: 96, label: 'Outro — 大聖堂の残響' }
+          ],
+          events
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // 5. 《ハンドベル・カプリス》 [Mode 1 / BPM 144 / 4/4] (~48秒)
+      //    D Major の明るくポップで跳ねるような爽快ピアノ・カプリス
+      // -----------------------------------------------------------------------
+      {
+        const events = [];
+        const add = (t, n, d, v, h) => events.push({ timeBeat: t, key: noteToKey(n), durationBeat: d, velocity: v, hand: h });
+
+        // 跳ねるポップ伴奏 (D -> A -> Bm -> F#m -> G -> D -> Em -> A)
+        const popBar = (bar, root, fifth, third) => {
+          const bt = bar * 4;
+          add(bt, root, 0.9, 0.72, 'L');
+          add(bt + 1.0, fifth, 0.6, 0.56, 'L');
+          add(bt + 1.5, third, 0.6, 0.58, 'L');
+          add(bt + 2.0, root, 0.9, 0.68, 'L');
+          add(bt + 3.0, fifth, 0.8, 0.60, 'L');
+        };
+
+        const canonProg = [
+          ['D2', 'A2', 'F#3'], ['A1', 'E2', 'C#3'], ['B1', 'F#2', 'D3'], ['F#1', 'C#2', 'A2'],
+          ['G1', 'D2', 'B2'],  ['D2', 'A2', 'F#3'], ['E2', 'B2', 'G3'],  ['A1', 'E2', 'C#3']
+        ];
+
+        // Intro (bars 0..3): 軽快なベルの掛け合い
+        popBar(0, 'D2', 'A2', 'F#3');
+        popBar(1, 'G1', 'D2', 'B2');
+        popBar(2, 'D2', 'A2', 'F#3');
+        popBar(3, 'A1', 'E2', 'C#3');
+        const introR = [
+          [0, 'F#5', 0.5], [0.5, 'A5', 0.5], [1, 'D6', 1.0], [2, 'A5', 0.5], [2.5, 'F#5', 0.5], [3, 'D5', 1.0],
+          [4, 'G5', 0.5], [4.5, 'B5', 0.5], [5, 'D6', 1.0], [6, 'B5', 0.5], [6.5, 'G5', 0.5], [7, 'D5', 1.0],
+          [8, 'F#5', 0.5], [8.5, 'A5', 0.5], [9, 'D6', 1.0], [10, 'E6', 1.0], [11, 'D6', 1.0],
+          [12, 'C#6', 1.5], [13.5, 'A5', 0.5], [14, 'E5', 2.0]
+        ];
+        introR.forEach(([t, n, d]) => add(t, n, d, 0.74, 'R'));
+
+        // Aメロ (bars 4..11)
+        canonProg.forEach((c, i) => popBar(4 + i, c[0], c[1], c[2]));
+        const melA = [
+          [16, 'F#5', 1.0], [17, 'E5', 0.5], [17.5, 'D5', 0.5], [18, 'A4', 1.0], [19, 'D5', 1.0],
+          [20, 'E5', 1.5], [21.5, 'F#5', 0.5], [22, 'E5', 1.0], [23, 'C#5', 1.0],
+          [24, 'D5', 1.0], [25, 'F#5', 1.0], [26, 'B5', 1.5], [27.5, 'A5', 0.5],
+          [28, 'F#5', 2.5], [30.5, 'D5', 1.5],
+          [32, 'G5', 1.0], [33, 'F#5', 0.5], [33.5, 'E5', 0.5], [34, 'D5', 1.0], [35, 'B4', 1.0],
+          [36, 'A4', 1.0], [37, 'D5', 1.0], [38, 'F#5', 2.0],
+          [40, 'G5', 1.0], [41, 'A5', 1.0], [42, 'B5', 1.0], [43, 'G5', 1.0],
+          [44, 'A5', 3.0], [47, 'A5', 1.0]
+        ];
+        melA.forEach(([t, n, d]) => add(t, n, d, 0.80, 'R'));
+
+        // サビ (bars 12..27: 2周、2周目は1オクターブ上のベル掛け合い付き)
+        for (let rep = 0; rep < 2; rep++) {
+          const baseBar = 12 + rep * 8;
+          canonProg.forEach((c, i) => popBar(baseBar + i, c[0], c[1], c[2]));
+          const bt = baseBar * 4;
+          const sabi = [
+            [0, 'D6', 1.0], [1, 'C#6', 0.5], [1.5, 'D6', 0.5], [2, 'A5', 1.0], [3, 'F#5', 1.0],
+            [4, 'E5', 1.0], [5, 'A5', 1.0], [6, 'C#6', 2.0],
+            [8, 'B5', 1.0], [9, 'A5', 0.5], [9.5, 'B5', 0.5], [10, 'F#5', 1.0], [11, 'D5', 1.0],
+            [12, 'A5', 2.5], [14.5, 'F#5', 1.5],
+            [16, 'G5', 1.0], [17, 'B5', 1.0], [18, 'D6', 1.5], [19.5, 'C#6', 0.5],
+            [20, 'A5', 1.0], [21, 'F#5', 1.0], [22, 'D5', 2.0],
+            [24, 'E5', 1.0], [25, 'G5', 1.0], [26, 'B5', 1.0], [27, 'D6', 1.0],
+            [28, rep === 0 ? 'C#6' : 'D6', 3.5]
+          ];
+          sabi.forEach(([dt, n, d]) => {
+            add(bt + dt, n, d, 0.86, 'R');
+            if (rep === 1 && dt % 4 === 0) {
+              add(bt + dt + 0.5, noteToKey(n) + 12, 0.6, 0.58, 'R');
+            }
+          });
+        }
+
+        // Outro
+        add(112, 'D2', 4.0, 0.76, 'L');
+        add(112, 'A2', 4.0, 0.64, 'L');
+        add(112, 'F#5', 4.0, 0.82, 'R');
+        add(112.25, 'A5', 4.0, 0.80, 'R');
+        add(112.5, 'D6', 4.5, 0.88, 'R');
+
+        songs.push({
+          id: 'handbell-caprice',
+          title: 'ハンドベル・カプリス',
+          desc: 'Dメジャーの跳ねるリズムとキャッチーなサビが爽快なポップ・カプリス。',
+          recommendedMode: 1,
+          bpm: 144,
+          totalBeats: 118,
+          sections: [
+            { startBeat: 0, label: 'Intro — ベルの掛け合い' },
+            { startBeat: 16, label: 'Aメロ — 弾むステップ' },
+            { startBeat: 48, label: 'サビ — 爽快なカプリス主題' },
+            { startBeat: 80, label: 'サビ2 — 高音ベルのアンサンブル' }
+          ],
+          events
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // 6. 《クリスタル・ゼータの夜明け》 [Mode 3 / BPM 134 / 4/4] (~52秒)
+      //    F Major / D minor のエモーショナル＆シネマティックな展開
+      // -----------------------------------------------------------------------
+      {
+        const events = [];
+        const add = (t, n, d, v, h) => events.push({ timeBeat: t, key: noteToKey(n), durationBeat: d, velocity: v, hand: h });
+
+        // うねる8分音符シネマティック伴奏
+        const cineBar = (bar, seq, vel = 0.58) => {
+          const bt = bar * 4;
+          for (let i = 0; i < 8; i++) {
+            add(bt + i * 0.5, seq[i % seq.length], 0.85, i === 0 ? vel + 0.14 : vel, 'L');
+          }
+        };
+
+        const dm = ['D2', 'A2', 'D3', 'F3', 'A3', 'F3', 'D3', 'A2'];
+        const bb = ['Bb1', 'F2', 'Bb2', 'D3', 'F3', 'D3', 'Bb2', 'F2'];
+        const fM = ['F2', 'C3', 'F3', 'A3', 'C4', 'A3', 'F3', 'C3'];
+        const cM = ['C2', 'G2', 'C3', 'E3', 'G3', 'E3', 'C3', 'G2'];
+        const gm = ['G2', 'D3', 'G3', 'Bb3', 'D4', 'Bb3', 'G3', 'D3'];
+        const aM = ['A1', 'E2', 'A2', 'C#3', 'E3', 'C#3', 'A2', 'E2'];
+
+        // Intro (bars 0..3): 夜明け前の光の粒
+        [dm, bb, fM, cM].forEach((s, i) => cineBar(i, s, 0.52));
+        ['A5', 'F5', 'D5', 'F5', 'A5', 'G5', 'F5', 'E5'].forEach((n, i) => add(8 + i * 1.0, n, 1.4, 0.66, 'R'));
+
+        // Aメロ (bars 4..11): 静かな決意の旋律
+        [dm, bb, fM, cM, dm, bb, gm, cM].forEach((s, i) => cineBar(4 + i, s, 0.58));
+        const melA = [
+          [16, 'A4', 1.5], [17.5, 'C5', 0.5], [18, 'D5', 1.0], [19, 'F5', 1.0],
+          [20, 'E5', 1.5], [21.5, 'D5', 0.5], [22, 'C5', 2.0],
+          [24, 'A4', 1.5], [25.5, 'C5', 0.5], [26, 'F5', 1.0], [27, 'G5', 1.0],
+          [28, 'E5', 3.5],
+          [32, 'F5', 1.5], [33.5, 'G5', 0.5], [34, 'A5', 1.0], [35, 'F5', 1.0],
+          [36, 'D5', 1.5], [37.5, 'F5', 0.5], [38, 'Bb5', 2.0],
+          [40, 'A5', 1.0], [41, 'G5', 1.0], [42, 'F5', 1.0], [43, 'D5', 1.0],
+          [44, 'E5', 2.0], [46, 'G5', 2.0]
+        ];
+        melA.forEach(([t, n, d]) => add(t, n, d, 0.78, 'R'));
+
+        // サビ / 夜明けのクライマックス (bars 12..25)
+        [bb, cM, dm, fM, bb, cM, fM, aM, bb, cM, dm, bb, cM, fM].forEach((s, i) => cineBar(12 + i, s, 0.66));
+        const melS = [
+          [48, 'A5', 1.5], [49.5, 'G5', 0.5], [50, 'F5', 1.0], [51, 'D5', 1.0],
+          [52, 'G5', 1.5], [53.5, 'A5', 0.5], [54, 'C6', 2.0],
+          [56, 'A5', 1.5], [57.5, 'G5', 0.5], [58, 'F5', 1.0], [59, 'A5', 1.0],
+          [60, 'C6', 3.0], [63, 'A5', 1.0],
+          [64, 'D6', 1.5], [65.5, 'C6', 0.5], [66, 'Bb5', 1.0], [67, 'A5', 1.0],
+          [68, 'G5', 1.5], [69.5, 'A5', 0.5], [70, 'C6', 2.0],
+          [72, 'A5', 2.0], [74, 'F5', 2.0],
+          [76, 'E5', 2.0], [78, 'A5', 2.0],
+          // 壮大なフィナーレ
+          [80, 'Bb5', 1.0], [81, 'C6', 1.0], [82, 'D6', 1.5], [83.5, 'C6', 0.5],
+          [84, 'E6', 1.5], [85.5, 'D6', 0.5], [86, 'C6', 2.0],
+          [88, 'F6', 2.0], [90, 'E6', 1.0], [91, 'D6', 1.0],
+          [92, 'D6', 2.0], [94, 'Bb5', 2.0],
+          [96, 'C6', 2.0], [98, 'G5', 2.0],
+          [100, 'F5', 5.0]
+        ];
+        melS.forEach(([t, n, d]) => add(t, n, d, 0.88, 'R'));
+
+        // 夜明けの余韻和音
+        add(104, 'F2', 6.0, 0.72, 'L');
+        add(104.5, 'C3', 5.5, 0.62, 'L');
+        add(105.0, 'A4', 5.0, 0.68, 'R');
+        add(105.5, 'C5', 5.0, 0.70, 'R');
+        add(106.0, 'F5', 5.0, 0.74, 'R');
+        add(106.5, 'A5', 5.0, 0.72, 'R');
+
+        songs.push({
+          id: 'crystal-dawn',
+          title: 'クリスタル・ゼータの夜明け',
+          desc: 'モード3の透き通る倍音が朝の光のように降り注ぐシネマティック曲。',
+          recommendedMode: 3,
+          bpm: 134,
+          totalBeats: 112,
+          sections: [
+            { startBeat: 0, label: 'Intro — 夜明け前の光' },
+            { startBeat: 16, label: 'Aメロ — 静かな決意' },
+            { startBeat: 48, label: 'サビ — 降り注ぐ朝の光' },
+            { startBeat: 80, label: 'Climax — 壮大な夜明け' }
+          ],
+          events
+        });
+      }
+
+      songs.forEach(s => s.events.sort((a, b) => a.timeBeat - b.timeBeat));
+      return songs;
+    }
+
+    const SONGS = buildSongs();
+
+    /**
+     * =========================================================================
+     * 5. 高精度ルックアヘッド・シーケンサー
+     * =========================================================================
+     */
+    const seq = {
+      songIndex: 0,
+      isPlaying: false,
+      currentBeat: 0,
+      lastFrameTime: 0,
+      nextEventIndex: 0
+    };
+
+    function getCurrentSong() { return SONGS[seq.songIndex]; }
+    function getBps() { return (getCurrentSong().bpm * state.tempoMult) / 60; }
+
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+
+    function selectSong(idx, autoPlay = false) {
+      stopPlayback();
+      seq.songIndex = (idx + SONGS.length) % SONGS.length;
+      const song = getCurrentSong();
+      if (state.autoSwitchMode) setMode(song.recommendedMode);
+      renderSongGrid();
+      updateSongHeader();
+      updateProgressUI();
+      if (autoPlay) startPlayback();
+    }
+
+    function startPlayback() {
+      initAudio();
+      const song = getCurrentSong();
+      if (seq.currentBeat >= song.totalBeats - 0.05) seq.currentBeat = 0;
+      seq.nextEventIndex = song.events.findIndex(e => e.timeBeat >= seq.currentBeat - 0.01);
+      if (seq.nextEventIndex === -1) seq.nextEventIndex = song.events.length;
+
+      seq.isPlaying = true;
+      seq.lastFrameTime = performance.now();
+      document.getElementById('falling-hint').style.display = 'none';
+      updatePlayBtn();
+      renderSongGrid();
+    }
+
+    function pausePlayback() {
+      seq.isPlaying = false;
+      updatePlayBtn();
+      renderSongGrid();
+    }
+
+    function stopPlayback() {
+      pausePlayback();
+      seq.currentBeat = 0;
+      seq.nextEventIndex = 0;
+      updateProgressUI();
+      updateSongHeader();
+    }
+
+    function seekToBeat(beat) {
+      const song = getCurrentSong();
+      seq.currentBeat = Math.max(0, Math.min(song.totalBeats, beat));
+      seq.nextEventIndex = song.events.findIndex(e => e.timeBeat >= seq.currentBeat);
+      if (seq.nextEventIndex === -1) seq.nextEventIndex = song.events.length;
+      updateProgressUI();
+      updateSongHeader();
+    }
+
+    // requestAnimationFrame 駆動のルックアヘッド（音ヨレ防止）
+    function scheduleLookahead() {
+      if (!seq.isPlaying || !audioCtx) return;
+      const song = getCurrentSong();
+      const bps = getBps();
+      const lookaheadBeats = 0.11 * bps;
+
+      while (
+        seq.nextEventIndex < song.events.length &&
+        song.events[seq.nextEventIndex].timeBeat <= seq.currentBeat + lookaheadBeats
+      ) {
+        const ev = song.events[seq.nextEventIndex];
+        const delaySec = Math.max(0, (ev.timeBeat - seq.currentBeat) / bps);
+        const when = audioCtx.currentTime + delaySec;
+
+        triggerSynthNote(ev.key, ev.velocity, when);
+
+        const durMs = Math.max(150, Math.min(700, (ev.durationBeat / bps) * 1000));
+        setTimeout(() => {
+          if (!seq.isPlaying) return;
+          flashKey(ev.key, ev.hand, durMs);
+          spawnSparks(ev.key, ev.hand);
+          updateInspector(ev.key);
+        }, delaySec * 1000);
+
+        seq.nextEventIndex++;
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 6. 88鍵盤UI & インタラクション（マウス/ドラッグ/タッチ/PCキーボード）
+     * =========================================================================
+     */
+    const keyEls = [];
+    const keyLayout = [];
+    let isPointerDown = false;
+    let lastGlissKey = -1;
+
+    function buildKeyboard() {
+      const kb = document.getElementById('piano-keyboard');
+      kb.innerHTML = '';
+      keyEls.length = 0;
+
+      // 白鍵52鍵
+      KEYS_DATA.forEach(kd => {
+        if (!kd.isBlack) {
+          const el = document.createElement('div');
+          el.className = 'white-key';
+          el.dataset.key = kd.k;
+          const pHtml = kd.isPrime ? '<span class="prime-diamond"></span>' : '';
+          const lbl = (kd.noteName === 'C' || kd.n === 1)
+            ? `<span class="key-lbl mono">${kd.name}</span>`
+            : `<span class="key-num mono">${kd.n}</span>`;
+          el.innerHTML = pHtml + lbl;
+          kb.appendChild(el);
+          keyEls[kd.k] = el;
+        }
+      });
+
+      // 黒鍵36鍵（パーセント配置でFit/Zoom両対応）
+      let wIdx = 0;
+      KEYS_DATA.forEach(kd => {
+        if (!kd.isBlack) {
+          wIdx++;
+        } else {
+          const el = document.createElement('div');
+          el.className = 'black-key';
+          el.dataset.key = kd.k;
+          if (kd.isPrime) el.innerHTML = '<span class="prime-diamond"></span>';
+          const leftPct = (wIdx / 52) * 100;
+          const widthPct = (0.64 / 52) * 100;
+          el.style.left = `calc(${leftPct}% - ${widthPct / 2}%)`;
+          el.style.width = `${widthPct}%`;
+          kb.appendChild(el);
+          keyEls[kd.k] = el;
+        }
+      });
+
+      kb.addEventListener('pointerdown', (e) => {
+        const t = e.target.closest('[data-key]');
+        if (!t) return;
+        e.preventDefault();
+        isPointerDown = true;
+        const k = parseInt(t.dataset.key, 10);
+        lastGlissKey = k;
+        playManual(k);
+      });
+
+      kb.addEventListener('pointermove', (e) => {
+        if (!isPointerDown) return;
+        const el = document.elementFromPoint(e.clientX, e.clientY);
+        const t = el ? el.closest('[data-key]') : null;
+        if (!t) return;
+        const k = parseInt(t.dataset.key, 10);
+        if (k !== lastGlissKey) {
+          lastGlissKey = k;
+          playManual(k);
+        }
+      });
+
+      window.addEventListener('pointerup', () => {
+        isPointerDown = false;
+        lastGlissKey = -1;
+      });
+    }
+
+    function playManual(k) {
+      const hand = k < 39 ? 'L' : 'R';
+      triggerSynthNote(k, 0.86, null);
+      flashKey(k, hand, 300);
+      spawnSparks(k, hand);
+      updateInspector(k);
+    }
+
+    function flashKey(k, hand = 'R', ms = 260) {
+      const el = keyEls[k];
+      if (!el) return;
+      const cls = hand === 'L' ? 'active-L' : 'active-R';
+      el.classList.remove('active-L', 'active-R');
+      el.classList.add(cls);
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('active-L', 'active-R'), ms);
+    }
+
+    function updateKeyLayout() {
+      const kb = document.getElementById('piano-keyboard');
+      const kr = kb.getBoundingClientRect();
+      if (kr.width === 0) return;
+      for (let k = 0; k < 88; k++) {
+        const r = keyEls[k].getBoundingClientRect();
+        keyLayout[k] = { x: r.left - kr.left, w: r.width, isBlack: KEYS_DATA[k].isBlack };
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 7. ビジュアライザ（落下ノート + 光の波紋・スパーク + FFTスペクトル）
+     * =========================================================================
+     */
+    const fallingCanvas = document.getElementById('falling-canvas');
+    const fCtx = fallingCanvas.getContext('2d');
+    const fftCanvas = document.getElementById('fft-canvas');
+    const sCtx = fftCanvas.getContext('2d');
+    let fftData = null;
+
+    // 光のスパーク＆波紋パーティクル
+    const sparks = [];
+    const ripples = [];
+
+    function spawnSparks(k, hand) {
+      const lay = keyLayout[k];
+      if (!lay) return;
+      const cx = lay.x + lay.w * 0.5;
+      const h = fallingCanvas.clientHeight;
+      const color = hand === 'L' ? '#fbbf24' : (state.mode === 3 ? '#34d399' : '#38bdf8');
+
+      ripples.push({ x: cx, y: h - 2, r: 3, maxR: 26, alpha: 0.9, color });
+      for (let i = 0; i < 6; i++) {
+        const ang = -Math.PI * (0.15 + Math.random() * 0.7);
+        const spd = 1.4 + Math.random() * 2.8;
+        sparks.push({
+          x: cx + (Math.random() - 0.5) * lay.w * 0.6,
+          y: h - 3,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          life: 1.0,
+          size: 1.5 + Math.random() * 2,
+          color
+        });
+      }
+    }
+
+    function resizeCanvases() {
+      const dpr = window.devicePixelRatio || 1;
+      [fallingCanvas, fftCanvas].forEach(cv => {
+        const r = cv.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) {
+          cv.width = Math.floor(r.width * dpr);
+          cv.height = Math.floor(r.height * dpr);
+          cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+      });
+      updateKeyLayout();
+    }
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+
+      if (seq.isPlaying) {
+        const dt = Math.min(0.08, (now - seq.lastFrameTime) / 1000);
+        seq.lastFrameTime = now;
+        seq.currentBeat += dt * getBps();
+
+        scheduleLookahead();
+
+        const song = getCurrentSong();
+        if (seq.currentBeat >= song.totalBeats) {
+          if (state.loop) {
+            seq.currentBeat = 0;
+            seq.nextEventIndex = 0;
+          } else {
+            stopPlayback();
+          }
+        }
+        updateProgressUI();
+        updateSongHeader();
+      }
+
+      drawFallingAndSparks();
+      drawFFT();
+    }
+
+    function drawFallingAndSparks() {
+      const w = fallingCanvas.clientWidth;
+      const h = fallingCanvas.clientHeight;
+      if (w === 0 || h === 0) return;
+
+      fCtx.clearRect(0, 0, w, h);
+
+      // C音オクターブガイド線
+      fCtx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+      fCtx.lineWidth = 1;
+      KEYS_DATA.forEach(kd => {
+        if (kd.noteName === 'C' && keyLayout[kd.k]) {
+          fCtx.beginPath();
+          fCtx.moveTo(keyLayout[kd.k].x, 0);
+          fCtx.lineTo(keyLayout[kd.k].x, h);
+          fCtx.stroke();
+        }
+      });
+
+      // 落下ノート描画
+      const song = getCurrentSong();
+      const windowBeats = 7.5;
+      const cur = seq.currentBeat;
+
+      song.events.forEach(ev => {
+        const sDelta = ev.timeBeat - cur;
+        const eDelta = (ev.timeBeat + ev.durationBeat) - cur;
+        if (eDelta < -0.08 || sDelta > windowBeats) return;
+
+        const lay = keyLayout[ev.key];
+        if (!lay) return;
+
+        const yBot = h - (sDelta / windowBeats) * h;
+        const yTop = h - (eDelta / windowBeats) * h;
+        const barH = Math.max(5, yBot - yTop);
+        const pad = lay.isBlack ? 0.5 : 1.4;
+        const x = lay.x + pad;
+        const bw = Math.max(3, lay.w - pad * 2);
+
+        const grad = fCtx.createLinearGradient(0, yTop, 0, yBot);
+        if (ev.hand === 'L') {
+          grad.addColorStop(0, 'rgba(245, 158, 11, 0.32)');
+          grad.addColorStop(1, 'rgba(253, 224, 71, 0.96)');
+        } else {
+          grad.addColorStop(0, 'rgba(56, 189, 248, 0.32)');
+          grad.addColorStop(1, 'rgba(186, 230, 253, 0.98)');
+        }
+
+        fCtx.fillStyle = grad;
+        fCtx.beginPath();
+        fCtx.roundRect(x, yTop, bw, barH, 3);
+        fCtx.fill();
+      });
+
+      // 光の波紋
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i];
+        rp.r += 1.4;
+        rp.alpha -= 0.055;
+        if (rp.alpha <= 0) {
+          ripples.splice(i, 1);
+          continue;
+        }
+        fCtx.save();
+        fCtx.globalAlpha = rp.alpha;
+        fCtx.strokeStyle = rp.color;
+        fCtx.lineWidth = 1.6;
+        fCtx.beginPath();
+        fCtx.arc(rp.x, rp.y, rp.r, Math.PI, 0);
+        fCtx.stroke();
+        fCtx.restore();
+      }
+
+      // スパーク粒子
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const sp = sparks[i];
+        sp.x += sp.vx;
+        sp.y += sp.vy;
+        sp.vy += 0.09;
+        sp.life -= 0.04;
+        if (sp.life <= 0) {
+          sparks.splice(i, 1);
+          continue;
+        }
+        fCtx.save();
+        fCtx.globalAlpha = sp.life;
+        fCtx.fillStyle = sp.color;
+        fCtx.beginPath();
+        fCtx.arc(sp.x, sp.y, sp.size, 0, Math.PI * 2);
+        fCtx.fill();
+        fCtx.restore();
+      }
+    }
+
+    function drawFFT() {
+      const w = fftCanvas.clientWidth;
+      const h = fftCanvas.clientHeight;
+      if (w === 0 || h === 0) return;
+
+      sCtx.clearRect(0, 0, w, h);
+      if (!analyser) return;
+      if (!fftData) fftData = new Uint8Array(analyser.frequencyBinCount);
+      analyser.getByteFrequencyData(fftData);
+
+      const bars = 56;
+      const bw = w / bars;
+      for (let i = 0; i < bars; i++) {
+        const bin = Math.floor(Math.pow(i / bars, 1.55) * (fftData.length * 0.48));
+        const bh = (fftData[bin] / 255) * (h - 4);
+        const grad = sCtx.createLinearGradient(0, h, 0, h - bh);
+        if (state.mode === 1) {
+          grad.addColorStop(0, 'rgba(56, 189, 248, 0.25)');
+          grad.addColorStop(1, '#7dd3fc');
+        } else if (state.mode === 2) {
+          grad.addColorStop(0, 'rgba(167, 139, 250, 0.25)');
+          grad.addColorStop(1, '#fbbf24');
+        } else {
+          grad.addColorStop(0, 'rgba(52, 211, 153, 0.25)');
+          grad.addColorStop(1, '#6ee7b7');
+        }
+        sCtx.fillStyle = grad;
+        sCtx.fillRect(i * bw + 1, h - bh, Math.max(1.5, bw - 2), bh);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 8. UI更新・イベント登録
+     * =========================================================================
+     */
+    function renderSongGrid() {
+      const grid = document.getElementById('song-grid');
+      grid.innerHTML = '';
+      SONGS.forEach((s, idx) => {
+        const active = idx === seq.songIndex;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `song-card${active ? ' active' : ''}`;
+        const eq = active && seq.isPlaying
+          ? '<span class="eq-bars"><span></span><span></span><span></span></span>'
+          : `<span class="mono" style="font-size:10px;color:var(--text-dim);">${formatTime((s.totalBeats / s.bpm) * 60)}</span>`;
+
+        card.innerHTML = `
+          <div class="song-card-top">
+            <div class="song-card-name">${idx + 1}. ${s.title}</div>
+            ${eq}
+          </div>
+          <div class="song-card-desc">${s.desc}</div>
+          <div class="song-card-meta">
+            <span class="badge badge-m${s.recommendedMode}">Mode ${s.recommendedMode}</span>
+            <span class="badge badge-bpm mono">BPM ${s.bpm}</span>
+          </div>
+        `;
+        card.addEventListener('click', () => selectSong(idx, true));
+        grid.appendChild(card);
+      });
+    }
+
+    function updateSongHeader() {
+      const s = getCurrentSong();
+      document.getElementById('now-title').textContent = `《${s.title}》`;
+      const secEl = document.getElementById('now-section');
+      if (!seq.isPlaying && seq.currentBeat === 0) {
+        secEl.textContent = `待機中 — Mode ${s.recommendedMode} 推奨 / BPM ${s.bpm}`;
+        return;
+      }
+      let cur = s.sections[0];
+      for (const sc of s.sections) {
+        if (seq.currentBeat >= sc.startBeat) cur = sc;
+      }
+      secEl.textContent = cur ? cur.label : '';
+    }
+
+    function updatePlayBtn() {
+      document.getElementById('play-icon').textContent = seq.isPlaying ? '⏸' : '▶';
+      document.getElementById('play-text').textContent = seq.isPlaying ? '一時停止' : '自動演奏を再生';
+    }
+
+    function updateProgressUI() {
+      const s = getCurrentSong();
+      const bps = getBps();
+      const pct = Math.min(100, (seq.currentBeat / s.totalBeats) * 100);
+      document.getElementById('seek-fill').style.width = `${pct}%`;
+      document.getElementById('time-cur').textContent = formatTime(seq.currentBeat / bps);
+      document.getElementById('time-tot').textContent = formatTime(s.totalBeats / bps);
+    }
+
+    function updateInspector(k) {
+      const kd = KEYS_DATA[k];
+      if (!kd) return;
+      const freq = state.tuning === 'zeta' ? kd.zetaFreq : kd.tetFreq;
+      const cents = state.tuning === 'zeta' ? kd.centsDiff : 0;
+      document.getElementById('ins-note').textContent = kd.name;
+      document.getElementById('ins-n').textContent = `n=${kd.n}`;
+      document.getElementById('ins-gamma').textContent = kd.gamma.toFixed(4);
+      document.getElementById('ins-freq').textContent = freq.toFixed(2);
+      const sign = cents >= 0 ? '+' : '';
+      const cEl = document.getElementById('ins-cent');
+      cEl.textContent = `${sign}${cents.toFixed(1)}c`;
+      cEl.style.color = Math.abs(cents) < 5 ? '#6ee7b7' : (cents > 0 ? '#fbbf24' : '#38bdf8');
+      document.getElementById('prime-badge').classList.toggle('show', kd.isPrime);
+    }
+
+    function setMode(m) {
+      state.mode = m;
+      document.body.setAttribute('data-mode', String(m));
+      document.querySelectorAll('.mode-pill').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.mode) === m);
+      });
+      document.getElementById('mode-desc-mini').textContent = MODE_DESC[m];
+    }
+
+    function setTuning(t) {
+      state.tuning = t;
+      document.getElementById('btn-tuning-zeta').classList.toggle('active', t === 'zeta');
+      document.getElementById('btn-tuning-12tet').classList.toggle('active', t === '12tet');
+    }
+
+    // イベントバインド
+    document.getElementById('btn-tuning-zeta').addEventListener('click', () => setTuning('zeta'));
+    document.getElementById('btn-tuning-12tet').addEventListener('click', () => setTuning('12tet'));
+    document.querySelectorAll('.mode-pill').forEach(b => b.addEventListener('click', () => setMode(Number(b.dataset.mode))));
+
+    document.getElementById('btn-play').addEventListener('click', () => seq.isPlaying ? pausePlayback() : startPlayback());
+    document.getElementById('btn-stop').addEventListener('click', stopPlayback);
+    document.getElementById('btn-prev').addEventListener('click', () => selectSong(seq.songIndex - 1, seq.isPlaying));
+    document.getElementById('btn-next').addEventListener('click', () => selectSong(seq.songIndex + 1, seq.isPlaying));
+
+    document.getElementById('chk-auto-mode').addEventListener('change', e => state.autoSwitchMode = e.target.checked);
+    document.getElementById('chk-loop').addEventListener('change', e => state.loop = e.target.checked);
+
+    document.getElementById('seek-track').addEventListener('click', (e) => {
+      const r = e.currentTarget.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+      seekToBeat(ratio * getCurrentSong().totalBeats);
+    });
+
+    document.getElementById('slider-tempo').addEventListener('input', (e) => {
+      state.tempoMult = parseFloat(e.target.value);
+      document.getElementById('val-tempo').textContent = `${state.tempoMult.toFixed(2)}x`;
+      updateProgressUI();
+    });
+
+    document.getElementById('slider-reverb').addEventListener('input', (e) => {
+      state.reverbMix = parseFloat(e.target.value);
+      document.getElementById('val-reverb').textContent = `${Math.round(state.reverbMix * 100)}%`;
+      if (wetGain && dryGain) {
+        wetGain.gain.setTargetAtTime(state.reverbMix, audioCtx.currentTime, 0.02);
+        dryGain.gain.setTargetAtTime(1 - state.reverbMix * 0.42, audioCtx.currentTime, 0.02);
+      }
+    });
+
+    document.getElementById('slider-vol').addEventListener('input', (e) => {
+      state.volume = parseFloat(e.target.value);
+      document.getElementById('val-vol').textContent = `${Math.round(state.volume * 100)}%`;
+      if (masterGain) masterGain.gain.setTargetAtTime(state.volume, audioCtx.currentTime, 0.02);
+    });
+
+    // 全88鍵フィット vs 拡大スクロール
+    const btnFit = document.getElementById('btn-fit');
+    const btnZoom = document.getElementById('btn-zoom');
+    btnFit.addEventListener('click', () => {
+      btnFit.classList.add('active');
+      btnZoom.classList.remove('active');
+      document.getElementById('piano-keyboard').classList.remove('mode-zoom');
+      document.getElementById('piano-sync-wrap').style.width = '100%';
+      setTimeout(resizeCanvases, 30);
+    });
+    btnZoom.addEventListener('click', () => {
+      btnZoom.classList.add('active');
+      btnFit.classList.remove('active');
+      document.getElementById('piano-keyboard').classList.add('mode-zoom');
+      document.getElementById('piano-sync-wrap').style.width = '1976px';
+      setTimeout(() => {
+        const sc = document.getElementById('piano-scroll');
+        sc.scrollLeft = (1976 - sc.clientWidth) * 0.44;
+        resizeCanvases();
+      }, 30);
+    });
+
+    // PCキーボード演奏
+    const KB_MAP = {
+      z: 0, s: 1, x: 2, d: 3, c: 4, v: 5, g: 6, b: 7, h: 8, n: 9, j: 10, m: 11,
+      q: 12, '2': 13, w: 14, '3': 15, e: 16, r: 17, '5': 18, t: 19, '6': 20, y: 21, '7': 22, u: 23, i: 24, '9': 25, o: 26, '0': 27, p: 28
+    };
+    const pressed = new Set();
+
+    document.getElementById('btn-oct-down').addEventListener('click', () => {
+      state.kbOctave = Math.max(1, state.kbOctave - 1);
+      document.getElementById('lbl-oct').textContent = `C${state.kbOctave}`;
+    });
+    document.getElementById('btn-oct-up').addEventListener('click', () => {
+      state.kbOctave = Math.min(6, state.kbOctave + 1);
+      document.getElementById('lbl-oct').textContent = `C${state.kbOctave}`;
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k === ' ') {
+        e.preventDefault();
+        seq.isPlaying ? pausePlayback() : startPlayback();
+        return;
+      }
+      if (k in KB_MAP && !pressed.has(k)) {
+        pressed.add(k);
+        const baseC = 3 + (state.kbOctave - 1) * 12;
+        const target = baseC + KB_MAP[k];
+        if (target >= 0 && target <= 87) playManual(target);
+      }
+    });
+    window.addEventListener('keyup', e => pressed.delete(e.key.toLowerCase()));
+
+    window.addEventListener('resize', resizeCanvases);
+    window.addEventListener('DOMContentLoaded', () => {
+      buildKeyboard();
+      renderSongGrid();
+      updateSongHeader();
+      updateProgressUI();
+      updateInspector(48); // A4
+      resizeCanvases();
+      requestAnimationFrame(animate);
+    });
+  </script>
+</body>
+</html>
